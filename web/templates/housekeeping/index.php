@@ -18,6 +18,8 @@ declare(strict_types=1);
  *   int|null           $flashOnceRemoved    Stale once-entries removed (flash)
  *   array|null         $flashLogsPruned     ['logs'=>N,'retry_state'=>M] or null (post-prune flash)
  *   bool               $flashLogsPruneErr   Log prune error flag
+ *   int|null           $flashPerfLogPruned  Rows deleted from performance_log (post-prune flash)
+ *   bool               $flashPerfLogErr     Performance-log prune error flag
  *   string             $csrf_token          CSRF token
  *
  * @author  Christian Schulz <technik@meinetechnikwelt.rocks>
@@ -134,6 +136,25 @@ $agSuffix = $agentId > 0 ? '?agent_id=' . $agentId : '';
         <div class="rounded-lg px-4 py-3 text-sm font-medium"
              style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.2)">
             <?= htmlspecialchars($t('maintenance_prune_error'), ENT_QUOTES, 'UTF-8') ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (isset($flashPerfLogPruned) && $flashPerfLogPruned !== null): ?>
+        <div class="rounded-lg px-4 py-3 text-sm font-medium"
+             style="background:rgba(34,197,94,.12);color:#16a34a;border:1px solid rgba(34,197,94,.25)">
+            <?= htmlspecialchars(
+                $flashPerfLogPruned > 0
+                    ? $t('maintenance_perflog_prune_success', ['deleted' => $flashPerfLogPruned])
+                    : $t('maintenance_perflog_prune_none'),
+                ENT_QUOTES, 'UTF-8'
+            ) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (isset($flashPerfLogErr) && $flashPerfLogErr): ?>
+        <div class="rounded-lg px-4 py-3 text-sm font-medium"
+             style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.2)">
+            <?= htmlspecialchars($t('maintenance_perflog_prune_error'), ENT_QUOTES, 'UTF-8') ?>
         </div>
     <?php endif; ?>
 
@@ -560,7 +581,33 @@ $agSuffix = $agentId > 0 ? '?agent_id=' . $agentId : '';
     </section>
 
     <!-- ══════════════════════════════════════════════════════════════════════
-         6. RUN NOW CLEANUP
+         6. PERFORMANCE LOG PRUNE
+         ══════════════════════════════════════════════════════════════════════ -->
+    <section class="cm-card rounded-xl p-6 space-y-4">
+
+        <div>
+            <h2 class="text-lg font-semibold" style="color:var(--cm-text)">
+                <?= htmlspecialchars($t('maintenance_perflog_prune_title'), ENT_QUOTES, 'UTF-8') ?>
+            </h2>
+            <p class="mt-1 text-sm" style="color:var(--cm-text-muted)">
+                <?= htmlspecialchars($t('maintenance_perflog_prune_desc'), ENT_QUOTES, 'UTF-8') ?>
+            </p>
+        </div>
+
+        <form method="POST" action="/settings/perflog/prune<?= $agParam ?>"
+              onsubmit="return confirm(<?= htmlspecialchars(json_encode($t('maintenance_perflog_prune_confirm')), ENT_QUOTES, 'UTF-8') ?>)">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrf_token, ENT_QUOTES, 'UTF-8') ?>">
+            <button type="submit"
+                    class="px-4 py-2 rounded-lg text-sm font-semibold transition"
+                    style="background:rgba(239,68,68,.08);color:#dc2626;border:1px solid rgba(239,68,68,.2)">
+                <?= htmlspecialchars($t('maintenance_perflog_prune_btn'), ENT_QUOTES, 'UTF-8') ?>
+            </button>
+        </form>
+
+    </section>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         7. RUN NOW CLEANUP
          ══════════════════════════════════════════════════════════════════════ -->
     <section class="cm-card rounded-xl p-6 space-y-4">
 

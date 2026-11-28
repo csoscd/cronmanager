@@ -461,6 +461,15 @@ server {
         proxy_read_timeout 60;
         proxy_connect_timeout 10;
     }
+
+    # Prune endpoints can take several minutes (large DELETE + OPTIMIZE TABLE)
+    location ~ ^/maintenance/(logs|perflog)/prune$ {
+        proxy_pass         http://127.0.0.1:${TLS_INTERNAL_PORT};
+        proxy_set_header   Host \$host;
+        proxy_set_header   X-Real-IP \$remote_addr;
+        proxy_read_timeout 300;
+        proxy_connect_timeout 10;
+    }
 }
 NGINX_EOF
 
@@ -554,6 +563,15 @@ printf '* * * * * root /usr/bin/php %s >> /dev/null 2>&1\n' "${LIMITS_CHECKER}" 
     > "${LIMITS_CRON_FILE}"
 chmod 0644 "${LIMITS_CRON_FILE}"
 log_info "Cron entry written to ${LIMITS_CRON_FILE}."
+
+PRUNE_CRON_FILE="/etc/cron.d/cronmanager-prune"
+PRUNE_SCRIPT="${AGENT_DIR}/bin/prune-logs.php"
+
+log_info "Installing log pruner cron entry..."
+printf '0 2 * * * root /usr/bin/php %s >> /dev/null 2>&1\n' "${PRUNE_SCRIPT}" \
+    > "${PRUNE_CRON_FILE}"
+chmod 0644 "${PRUNE_CRON_FILE}"
+log_info "Cron entry written to ${PRUNE_CRON_FILE}."
 
 log_info "Starting cron daemon..."
 cron -f &

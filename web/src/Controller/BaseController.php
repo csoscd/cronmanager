@@ -380,6 +380,34 @@ abstract class BaseController
     }
 
     /**
+     * Return a HostAgentClient for the currently selected agent with a custom timeout.
+     *
+     * Unlike agentClient(), this always creates a fresh instance and is not cached.
+     * Use for long-running operations (e.g. prune + OPTIMIZE TABLE) that exceed the
+     * agent's default request timeout.
+     *
+     * @param int $timeout Request timeout in seconds.
+     *
+     * @return HostAgentClient
+     */
+    protected function agentClientWithTimeout(int $timeout): HostAgentClient
+    {
+        $agent = $this->selectedAgent();
+
+        return new HostAgentClient(
+            logger:      $this->logger,
+            agentUrl:    (string) $agent['url'],
+            hmacSecret:  (string) $agent['hmac_secret'],
+            userId:      SessionManager::getUserId()   ?? 0,
+            username:    SessionManager::getUsername() ?? 'system',
+            timeout:     $timeout,
+            sslVerify:   (bool)   ($agent['ssl_verify']   ?? true),
+            sslCaBundle: (string) ($agent['ssl_ca_bundle'] ?? ''),
+            webUrl:      (string) ($agent['web_url'] ?? ''),
+        );
+    }
+
+    /**
      * Build a HostAgentClient for an arbitrary agent DB row.
      *
      * Used by controllers that need to communicate with an agent other than the

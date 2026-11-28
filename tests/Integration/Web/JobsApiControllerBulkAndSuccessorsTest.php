@@ -83,7 +83,7 @@ final class MockedJobsApiController extends JobsApiController
         $this->mockHttpClient = $mockHttpClient;
     }
 
-    protected function agentClient(ApiKey $apiKey): ?HostAgentClient
+    protected function agentClient(ApiKey $apiKey, int $timeoutOverride = 0): ?HostAgentClient
     {
         // Skip real agent lookup; set a dummy agent ID and return a client backed
         // by the mock Guzzle handler.

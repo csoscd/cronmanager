@@ -86,6 +86,10 @@ final class MaintenanceController extends BaseController
             ? ['logs' => (int) ($_GET['logs_pruned'] ?? 0), 'retry_state' => (int) ($_GET['retry_state_pruned'] ?? 0)]
             : null;
         $flashLogsPruneErr  = isset($_GET['prune_err']);
+        $flashPerfLogPruned = isset($_GET['perflog_pruned'])
+            ? (int) $_GET['perflog_pruned']
+            : null;
+        $flashPerfLogErr    = isset($_GET['perflog_err']);
 
         // ── Load agent list for the Agents section ─────────────────────────
         $agents = [];
@@ -110,9 +114,11 @@ final class MaintenanceController extends BaseController
             'flashBulkResolved' => $flashBulkResolved,
             'flashBulkDeleted'  => $flashBulkDeleted,
             'flashOnceRemoved'  => $flashOnceRemoved,
-            'flashLogsPruned'   => $flashLogsPruned,
-            'flashLogsPruneErr' => $flashLogsPruneErr,
-            'agents'            => $agents,
+            'flashLogsPruned'    => $flashLogsPruned,
+            'flashLogsPruneErr'  => $flashLogsPruneErr,
+            'flashPerfLogPruned' => $flashPerfLogPruned,
+            'flashPerfLogErr'    => $flashPerfLogErr,
+            'agents'             => $agents,
         ], '/settings');
     }
 
@@ -355,7 +361,7 @@ final class MaintenanceController extends BaseController
     public function pruneLogs(array $params = []): void
     {
         try {
-            $result       = $this->agentClient()->post('/maintenance/logs/prune');
+            $result       = $this->agentClientWithTimeout(300)->post('/maintenance/logs/prune');
             $deletedLogs  = (int) ($result['deleted_logs']        ?? 0);
             $deletedRetry = (int) ($result['deleted_retry_state'] ?? 0);
             (new Response())->redirect(
@@ -366,6 +372,29 @@ final class MaintenanceController extends BaseController
                 'error' => $e->getMessage(),
             ]);
             (new Response())->redirect('/settings?prune_err=1');
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // POST /settings/perflog/prune
+    // -------------------------------------------------------------------------
+
+    /**
+     * Prune performance_log rows that exceed the configured retention period.
+     *
+     * @param array<string, string> $params Path parameters (unused).
+     */
+    public function prunePerflogs(array $params = []): void
+    {
+        try {
+            $result  = $this->agentClientWithTimeout(300)->post('/maintenance/perflog/prune');
+            $deleted = (int) ($result['deleted'] ?? 0);
+            (new Response())->redirect('/settings?perflog_pruned=' . $deleted);
+        } catch (\RuntimeException $e) {
+            $this->logger->error('MaintenanceController: prunePerflogs failed', [
+                'error' => $e->getMessage(),
+            ]);
+            (new Response())->redirect('/settings?perflog_err=1');
         }
     }
 
@@ -557,8 +586,9 @@ final class MaintenanceController extends BaseController
                 'web_url' => $strField('notifications_web_url'),
             ],
             'performance_monitor' => [
-                'persist_data'     => $boolField('perf_persist_data'),
-                'show_in_frontend' => $boolField('perf_show_in_frontend'),
+                'persist_data'      => $boolField('perf_persist_data'),
+                'show_in_frontend'  => $boolField('perf_show_in_frontend'),
+                'log_retention_days'=> $intField('perf_log_retention_days', 30),
             ],
         ];
     }

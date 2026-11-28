@@ -363,6 +363,9 @@ try {
     $logsPrune = new \Cronmanager\Agent\Endpoints\MaintenanceLogsPruneEndpoint($pdo, $logger);
     $router->addRoute('POST', '/maintenance/logs/prune', [$logsPrune, 'handle']);
 
+    $perfLogPrune = new \Cronmanager\Agent\Endpoints\MaintenancePerfLogPruneEndpoint($pdo, $logger);
+    $router->addRoute('POST', '/maintenance/perflog/prune', [$perfLogPrune, 'handle']);
+
     // -- Export ---------------------------------------------------------------
 
     $export = new \Cronmanager\Agent\Endpoints\ExportEndpoint($pdo, $logger);

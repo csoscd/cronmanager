@@ -6,6 +6,61 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [7.5.0] – 2026-11-28
+
+### Added
+
+- **Performance-Log-Bereinigung** (`POST /maintenance/perflog/prune`): neuer Agent-Endpunkt,
+  der Einträge aus der `performance_log`-Tabelle löscht, die älter als die konfigurierbare
+  Aufbewahrungsfrist sind. Der Endpunkt läuft auch dann, wenn die Performance-Monitor-Funktion
+  deaktiviert ist, damit nach einer Deaktivierung angesammelte Daten automatisch bereinigt werden.
+  Nach dem Löschen wird die InnoDB-Fragmentierung geprüft; liegt `data_free / (data_free +
+  data_length + index_length)` bei ≥ 20 %, wird `OPTIMIZE TABLE performance_log` ausgeführt.
+
+- **Performance-Log-Aufbewahrungszeit** (Agent-Einstellungen): das Performance-Monitor-Formular
+  in den Agenten-Einstellungen erhält ein neues Feld **Performance-Log-Aufbewahrung (Tage)**
+  (`log_retention_days`, Standard: 30). Der Wert wird in `agent_settings.performance_monitor`
+  gespeichert und vom Prune-Endpunkt ausgelesen.
+
+- **Fragmentierungsprüfung nach Prune** (`MaintenanceLogsPruneEndpoint`): nach dem Löschen alter
+  `execution_log`-Einträge wird ebenfalls die InnoDB-Fragmentierung geprüft; bei ≥ 20 %
+  Fragmentierung wird `OPTIMIZE TABLE execution_log` ausgeführt. Die Antwort enthält das neue
+  Feld `optimized_execution_log`.
+
+- **REST-API-Endpunkt** `POST /api/v1/maintenance/perflog/prune` (Scope `maintenance:write`):
+  löst die Performance-Log-Bereinigung für den ausgewählten Agenten aus. Gibt `deleted`,
+  `optimized` und `retention_days` zurück.
+
+- **UI-Schaltfläche**: neuer Abschnitt „Performance-Log: Bereinigung" auf der Wartungsseite
+  mit Bestätigungsdialog, Flash-Meldungen (Erfolg / kein Eintrag gelöscht / Fehler) sowie
+  Internationalisierung (DE/EN).
+
+- **CLI-Prune** (`prune-logs.php`): das nächtliche CLI-Skript ruft nun zusätzlich
+  `MaintenancePerfLogPruneEndpoint::prune()` auf und protokolliert die Ergebnisse.
+
+### Changed
+
+- `POST /maintenance/logs/prune` Antwort: neues Feld `optimized_execution_log` (bool) ergänzt.
+
+### Fixed
+
+- **Automatischer Prune-Cronjob fehlte (Docker + Host-Modus)**: `entrypoint.sh` und `deploy.sh`
+  installierten keinen Cron-Eintrag für `prune-logs.php`, weshalb die nächtliche Log-Bereinigung
+  nie automatisch lief. Ebenso fehlte in `deploy.sh` der Eintrag für `check-limits.php`
+  (Ausführungslimit-Prüfung, Silence-Detection). Beide Einträge werden nun in
+  `/etc/cron.d/cronmanager-limits` (jede Minute) und `/etc/cron.d/cronmanager-prune` (02:00 Uhr)
+  geschrieben — `entrypoint.sh` beim Container-Start, `deploy.sh` beim Host-Agent-Deployment.
+
+- **Prune-Timeout**: Prune-Anfragen (`/maintenance/logs/prune`, `/maintenance/perflog/prune`)
+  schlugen mit HTTP 499 fehl, weil der Standard-Guzzle-Timeout von 10 Sekunden für ein
+  `DELETE` über mehrere Millionen Zeilen + optionales `OPTIMIZE TABLE` zu kurz ist.
+  `MaintenanceController` und `MaintenanceApiController` verwenden jetzt einen 300-Sekunden-
+  Timeout für beide Prune-Endpunkte. Der nginx `proxy_read_timeout` im Agent-Container wurde
+  für die Pfade `/maintenance/logs/prune` und `/maintenance/perflog/prune` von 60 auf
+  300 Sekunden erhöht.
+
+---
+
 ## [7.4.1] – 2026-11-17
 
 ### Fixed

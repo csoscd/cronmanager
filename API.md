@@ -992,6 +992,37 @@ No request body required.
 
 ---
 
+### POST /api/v1/maintenance/perflog/prune
+
+Deletes `performance_log` entries older than the configured retention period
+(`log_retention_days` in agent settings, default 30 days). The endpoint runs
+regardless of whether the Performance Monitor is currently enabled — this
+ensures that data accumulated before deactivation is eventually cleaned up.
+
+After deletion, InnoDB fragmentation is checked; if `data_free / total_allocated ≥ 20 %`,
+`OPTIMIZE TABLE performance_log` is executed automatically.
+
+No request body required.
+
+**Response 200:**
+
+```json
+{
+  "agent_id": 1,
+  "deleted": 42000,
+  "optimized": true,
+  "retention_days": 30
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `deleted` | integer | Number of rows removed from `performance_log` |
+| `optimized` | boolean | Whether `OPTIMIZE TABLE performance_log` was executed |
+| `retention_days` | integer | The retention period that was applied |
+
+---
+
 ## 12. Endpoints – Settings
 
 Required scope for read: **`settings:read`**
@@ -1323,6 +1354,7 @@ to 60 seconds of delay before the daemon picks up the entry.
 
 | Version | Change |
 |---|---|
+| 7.5.0 | Added `POST /api/v1/maintenance/perflog/prune` (§11, `maintenance:write`): deletes `performance_log` entries older than the configured retention period and optionally runs `OPTIMIZE TABLE`. Response includes `deleted`, `optimized`, `retention_days`. `POST /api/v1/maintenance/logs/purge` response gains `optimized_execution_log` (bool). |
 | 7.4.1 | No API changes. Bug fix: `agent-healthcheck.sh` TLS default mismatch (container reported `Unhealthy` on deployments without explicit `AGENT_TLS_ENABLED`). |
 | 7.4.0 | `GET /api/v1/agents` now includes `web_pool_url` (string\|null) per agent: the web-pool URL (`AGENT_WEB_PORT`) configured for that agent, or `null` when no separate web pool is configured. No breaking changes; all existing fields are unchanged. |
 | 7.3.0 | No API changes. Infrastructure: dual-pool agent mode (`AGENT_WEB_PORT`) allows running a second agent instance for web UI reads while reserving the main pool for cron-wrapper writes. See README for configuration details. |

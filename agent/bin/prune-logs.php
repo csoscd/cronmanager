@@ -6,9 +6,12 @@ declare(strict_types=1);
 /**
  * Cronmanager – Execution Log Pruner
  *
- * Runs nightly via the system crontab (installed by simple_debian_setup.sh):
+ * Runs nightly at 02:00 via an internal cron entry:
  *
- *   0 2 * * *  root  /usr/bin/php /opt/phpscripts/cronmanager/agent/bin/prune-logs.php
+ * - Docker mode:   /etc/cron.d/cronmanager-prune  (written by entrypoint.sh)
+ * - Host mode:     /etc/cron.d/cronmanager-prune  (written by deploy.sh)
+ *
+ *   0 2 * * *  root  /usr/bin/php /opt/cronmanager/agent/bin/prune-logs.php
  *
  * Responsibility:
  *   1. Delete finished execution_log rows that exceed their job's configured
@@ -50,6 +53,7 @@ spl_autoload_register(function (string $class): void {
 use Cronmanager\Agent\Bootstrap;
 use Cronmanager\Agent\Database\Connection;
 use Cronmanager\Agent\Endpoints\MaintenanceLogsPruneEndpoint;
+use Cronmanager\Agent\Endpoints\MaintenancePerfLogPruneEndpoint;
 
 // ---------------------------------------------------------------------------
 // Bootstrap
@@ -82,15 +86,30 @@ try {
 
 try {
     $pruner = new MaintenanceLogsPruneEndpoint($pdo, $logger);
-    [$deletedLogs, $deletedRetryState] = $pruner->prune();
+    [$deletedLogs, $deletedRetryState, $optimizedExecutionLog] = $pruner->prune();
 } catch (\Throwable $e) {
-    $logger->error('prune-logs: pruning failed', ['message' => $e->getMessage()]);
+    $logger->error('prune-logs: execution_log pruning failed', ['message' => $e->getMessage()]);
     exit(1);
 }
 
-$logger->info('prune-logs: completed', [
-    'deleted_logs'        => $deletedLogs,
-    'deleted_retry_state' => $deletedRetryState,
+$logger->info('prune-logs: execution_log pruning completed', [
+    'deleted_logs'             => $deletedLogs,
+    'deleted_retry_state'      => $deletedRetryState,
+    'optimized_execution_log'  => $optimizedExecutionLog,
+]);
+
+try {
+    $perfPruner = new MaintenancePerfLogPruneEndpoint($pdo, $logger);
+    [$deletedPerf, $optimizedPerfLog, $retentionDays] = $perfPruner->prune();
+} catch (\Throwable $e) {
+    $logger->error('prune-logs: performance_log pruning failed', ['message' => $e->getMessage()]);
+    exit(1);
+}
+
+$logger->info('prune-logs: performance_log pruning completed', [
+    'deleted'        => $deletedPerf,
+    'optimized'      => $optimizedPerfLog,
+    'retention_days' => $retentionDays,
 ]);
 
 exit(0);

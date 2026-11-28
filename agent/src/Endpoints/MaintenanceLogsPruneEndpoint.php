@@ -12,11 +12,16 @@ declare(strict_types=1);
  * job's configured retention_days and removes stale job_retry_state rows
  * whose scheduled_at timestamp is older than (retry_delay_minutes + 60) minutes.
  *
+ * After deleting rows the method checks InnoDB fragmentation via
+ * information_schema.tables.  If unused space exceeds OPTIMIZE_THRESHOLD
+ * (20 % of total table size) an OPTIMIZE TABLE execution_log is issued.
+ *
  * Response on success (HTTP 200):
  * ```json
  * {
- *   "deleted_logs":        42,
- *   "deleted_retry_state": 0,
+ *   "deleted_logs":           42,
+ *   "deleted_retry_state":    0,
+ *   "optimized_execution_log": false,
  *   "message": "Pruned 42 log records and 0 stale retry-state entries."
  * }
  * ```
@@ -41,6 +46,12 @@ use PDOException;
  */
 final class MaintenanceLogsPruneEndpoint
 {
+    /**
+     * Fragmentation ratio above which OPTIMIZE TABLE is triggered.
+     * 0.20 = 20 % of total allocated table space is unused InnoDB pages.
+     */
+    private const OPTIMIZE_THRESHOLD = 0.20;
+
     // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
@@ -72,7 +83,7 @@ final class MaintenanceLogsPruneEndpoint
         $this->logger->info('MaintenanceLogsPruneEndpoint: manual log prune triggered');
 
         try {
-            [$deletedLogs, $deletedRetryState] = $this->prune();
+            [$deletedLogs, $deletedRetryState, $optimizedExecutionLog] = $this->prune();
         } catch (PDOException $e) {
             $this->logger->error('MaintenanceLogsPruneEndpoint: database error during prune', [
                 'message' => $e->getMessage(),
@@ -86,14 +97,16 @@ final class MaintenanceLogsPruneEndpoint
         }
 
         $this->logger->info('MaintenanceLogsPruneEndpoint: prune completed', [
-            'deleted_logs'        => $deletedLogs,
-            'deleted_retry_state' => $deletedRetryState,
+            'deleted_logs'             => $deletedLogs,
+            'deleted_retry_state'      => $deletedRetryState,
+            'optimized_execution_log'  => $optimizedExecutionLog,
         ]);
 
         jsonResponse(200, [
-            'deleted_logs'        => $deletedLogs,
-            'deleted_retry_state' => $deletedRetryState,
-            'message'             => sprintf(
+            'deleted_logs'             => $deletedLogs,
+            'deleted_retry_state'      => $deletedRetryState,
+            'optimized_execution_log'  => $optimizedExecutionLog,
+            'message'                  => sprintf(
                 'Pruned %d log record%s and %d stale retry-state entr%s.',
                 $deletedLogs,
                 $deletedLogs === 1 ? '' : 's',
@@ -110,7 +123,7 @@ final class MaintenanceLogsPruneEndpoint
     /**
      * Execute the pruning queries and return the row counts.
      *
-     * @return array{int, int} [deleted_logs, deleted_retry_state]
+     * @return array{int, int, bool} [deleted_logs, deleted_retry_state, optimized_execution_log]
      *
      * @throws PDOException On database errors.
      */
@@ -156,6 +169,55 @@ final class MaintenanceLogsPruneEndpoint
         );
         $deletedRetryState = (int) $retryStmt->rowCount();
 
-        return [$deletedLogs, $deletedRetryState];
+        // Reclaim fragmented InnoDB space when unused pages exceed the threshold.
+        $optimizedExecutionLog = false;
+        if ($this->isExecutionLogFragmented()) {
+            $this->logger->info('MaintenanceLogsPruneEndpoint: running OPTIMIZE TABLE execution_log');
+            $this->pdo->exec('OPTIMIZE TABLE execution_log');
+            $optimizedExecutionLog = true;
+        }
+
+        return [$deletedLogs, $deletedRetryState, $optimizedExecutionLog];
+    }
+
+    // -------------------------------------------------------------------------
+    // Private helpers
+    // -------------------------------------------------------------------------
+
+    /**
+     * Return true when InnoDB data_free exceeds OPTIMIZE_THRESHOLD of total
+     * allocated size for the execution_log table.
+     *
+     * Returns false when the table size is zero or the value cannot be read.
+     */
+    private function isExecutionLogFragmented(): bool
+    {
+        try {
+            $stmt = $this->pdo->prepare(
+                'SELECT data_free,
+                        data_length + index_length AS used_bytes
+                   FROM information_schema.tables
+                  WHERE table_schema = DATABASE()
+                    AND table_name   = \'execution_log\'
+                  LIMIT 1'
+            );
+            $stmt->execute();
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+            if ($row === false) {
+                return false;
+            }
+
+            $free  = (int) $row['data_free'];
+            $total = (int) $row['used_bytes'] + $free;
+
+            if ($total === 0) {
+                return false;
+            }
+
+            return ($free / $total) >= self::OPTIMIZE_THRESHOLD;
+        } catch (PDOException) {
+            return false;
+        }
     }
 }

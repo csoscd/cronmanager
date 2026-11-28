@@ -299,6 +299,74 @@ final class MaintenanceApiControllerTest extends IntegrationTestCase
     // Agent ID restriction
     // =========================================================================
 
+    // =========================================================================
+    // Auth gate – purgePerflogs
+    // =========================================================================
+
+    #[Test]
+    public function purgePerflogsReturns401WithoutAuthorizationHeader(): void
+    {
+        unset($_SERVER['HTTP_AUTHORIZATION']);
+        http_response_code(200);
+
+        $controller = new MaintenanceApiController(
+            new Config('{}', new JsonParser(), true),
+            new Logger('test'),
+            $this->pdo,
+        );
+
+        ob_start();
+        $controller->purgePerflogs([]);
+        $output = ob_get_clean();
+
+        $this->assertSame(401, (int) http_response_code());
+        /** @var array<string, mixed> $body */
+        $body = json_decode((string) $output, true);
+        $this->assertArrayHasKey('error', $body);
+        $this->assertSame(401, $body['code']);
+    }
+
+    #[Test]
+    public function purgePerflogsReturns403WithReadOnlyScope(): void
+    {
+        $result = $this->seedKey(scopes: ['maintenance:read']);
+        $r      = $this->call('purgePerflogs', $result['plainText']);
+
+        $this->assertSame(403, $r['status']);
+    }
+
+    #[Test]
+    public function purgePerflogsReturns403WithJobsReadScope(): void
+    {
+        $result = $this->seedKey(scopes: ['jobs:read']);
+        $r      = $this->call('purgePerflogs', $result['plainText']);
+
+        $this->assertSame(403, $r['status']);
+    }
+
+    #[Test]
+    public function purgePerflogsReturns502WhenNoAgentConfigured(): void
+    {
+        $result = $this->seedKey();
+        $r      = $this->call('purgePerflogs', $result['plainText']);
+
+        $this->assertSame(502, $r['status']);
+    }
+
+    // =========================================================================
+    // Agent ID restriction
+    // =========================================================================
+
+    #[Test]
+    public function purgePerflogsReturns403WhenKeyNotPermittedForSelectedAgent(): void
+    {
+        $this->seedAgent();
+        $result = $this->seedKey(agentIds: [99999]);
+        $r      = $this->call('purgePerflogs', $result['plainText']);
+
+        $this->assertSame(403, $r['status']);
+    }
+
     #[Test]
     public function purgeLogsReturns403WhenKeyNotPermittedForSelectedAgent(): void
     {

@@ -42,6 +42,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `POST /maintenance/logs/prune` Antwort: neues Feld `optimized_execution_log` (bool) ergänzt.
 
+### Fixed
+
+- **Prune-Timeout**: Prune-Anfragen (`/maintenance/logs/prune`, `/maintenance/perflog/prune`)
+  schlugen mit HTTP 499 fehl, weil der Standard-Guzzle-Timeout von 10 Sekunden für ein
+  `DELETE` über mehrere Millionen Zeilen + optionales `OPTIMIZE TABLE` zu kurz ist.
+  `MaintenanceController` und `MaintenanceApiController` verwenden jetzt einen 300-Sekunden-
+  Timeout für beide Prune-Endpunkte. Der nginx `proxy_read_timeout` im Agent-Container wurde
+  für die Pfade `/maintenance/logs/prune` und `/maintenance/perflog/prune` von 60 auf
+  300 Sekunden erhöht.
+
 ---
 
 ## [7.4.1] – 2026-11-17

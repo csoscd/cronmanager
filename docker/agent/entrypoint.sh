@@ -461,6 +461,15 @@ server {
         proxy_read_timeout 60;
         proxy_connect_timeout 10;
     }
+
+    # Prune endpoints can take several minutes (large DELETE + OPTIMIZE TABLE)
+    location ~ ^/maintenance/(logs|perflog)/prune$ {
+        proxy_pass         http://127.0.0.1:${TLS_INTERNAL_PORT};
+        proxy_set_header   Host \$host;
+        proxy_set_header   X-Real-IP \$remote_addr;
+        proxy_read_timeout 300;
+        proxy_connect_timeout 10;
+    }
 }
 NGINX_EOF
 

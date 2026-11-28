@@ -361,7 +361,7 @@ final class MaintenanceController extends BaseController
     public function pruneLogs(array $params = []): void
     {
         try {
-            $result       = $this->agentClient()->post('/maintenance/logs/prune');
+            $result       = $this->agentClientWithTimeout(300)->post('/maintenance/logs/prune');
             $deletedLogs  = (int) ($result['deleted_logs']        ?? 0);
             $deletedRetry = (int) ($result['deleted_retry_state'] ?? 0);
             (new Response())->redirect(
@@ -387,7 +387,7 @@ final class MaintenanceController extends BaseController
     public function prunePerflogs(array $params = []): void
     {
         try {
-            $result  = $this->agentClient()->post('/maintenance/perflog/prune');
+            $result  = $this->agentClientWithTimeout(300)->post('/maintenance/perflog/prune');
             $deleted = (int) ($result['deleted'] ?? 0);
             (new Response())->redirect('/settings?perflog_pruned=' . $deleted);
         } catch (\RuntimeException $e) {

@@ -240,7 +240,7 @@ final class MaintenanceApiController extends BaseApiController
             return;
         }
 
-        $agent = $this->agentClient($apiKey);
+        $agent = $this->agentClient($apiKey, 300);
         if ($agent === null) {
             return;
         }
@@ -273,7 +273,7 @@ final class MaintenanceApiController extends BaseApiController
             return;
         }
 
-        $agent = $this->agentClient($apiKey);
+        $agent = $this->agentClient($apiKey, 300);
         if ($agent === null) {
             return;
         }

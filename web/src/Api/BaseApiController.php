@@ -143,7 +143,7 @@ abstract class BaseApiController
      * @return HostAgentClient|null Returns null and emits a JSON error when the
      *                              agent cannot be resolved or is not permitted.
      */
-    protected function agentClient(ApiKey $apiKey): ?HostAgentClient
+    protected function agentClient(ApiKey $apiKey, int $timeoutOverride = 0): ?HostAgentClient
     {
         $agentRepo = new AgentRepository($this->pdo);
         $agents    = $agentRepo->findAll();
@@ -198,13 +198,17 @@ abstract class BaseApiController
 
         $this->resolvedAgentId = (int) $agentRow['id'];
 
+        $timeout = $timeoutOverride > 0
+            ? $timeoutOverride
+            : (int) ($agentRow['timeout'] ?? 10);
+
         return new HostAgentClient(
             logger:      $this->logger,
             agentUrl:    (string) $agentRow['url'],
             hmacSecret:  (string) $agentRow['hmac_secret'],
             userId:      $apiKey->userId,
             username:    'api:' . $apiKey->name,
-            timeout:     (int)    ($agentRow['timeout']     ?? 10),
+            timeout:     $timeout,
             sslVerify:   (bool)   ($agentRow['ssl_verify']  ?? true),
             sslCaBundle: (string) ($agentRow['ssl_ca_bundle'] ?? ''),
         );

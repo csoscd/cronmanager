@@ -478,6 +478,17 @@ docker exec cronmanager-agent cat /var/spool/cron/crontabs/root
 
 > **Linux user requirement:** In docker mode all jobs run as `root` inside the container. Ensure every job's **Linux user** is set to `root` before running Crontab Sync.
 
+### Internal background scripts (Docker mode)
+
+In addition to the managed job crontab, the agent container installs two internal `/etc/cron.d` entries on startup (written by `entrypoint.sh`):
+
+| File | Schedule | Script | Purpose |
+|---|---|---|---|
+| `/etc/cron.d/cronmanager-limits` | every minute | `check-limits.php` | Execution-limit enforcement and silence detection |
+| `/etc/cron.d/cronmanager-prune` | daily 02:00 | `prune-logs.php` | Prune `execution_log` and `performance_log` based on per-job and global retention settings |
+
+These entries are distinct from the managed job crontab and are never visible in the Cronmanager UI. In host-agent mode `deploy.sh` installs the same entries under `/etc/cron.d/` on the target host.
+
 For host-agent mode crontab access, see **[HOST-AGENT.md](HOST-AGENT.md#reading-the-crontab)**.
 
 ---

@@ -466,6 +466,18 @@ if [[ "${DEPLOY_AGENT_PART}" == "true" ]]; then
     fi
 
     # -------------------------------------------------------------------------
+    # Install internal cron entries (check-limits + prune-logs)
+    # These run as root on the host system (not via cron-wrapper.sh).
+    # -------------------------------------------------------------------------
+
+    log "Installing internal cron entries..."
+    run_on_target "printf '* * * * * root /usr/bin/php %s/bin/check-limits.php >> /dev/null 2>&1\n' \
+        '${AGENT_TARGET}' > /etc/cron.d/cronmanager-limits && chmod 0644 /etc/cron.d/cronmanager-limits"
+    run_on_target "printf '0 2 * * * root /usr/bin/php %s/bin/prune-logs.php >> /dev/null 2>&1\n' \
+        '${AGENT_TARGET}' > /etc/cron.d/cronmanager-prune && chmod 0644 /etc/cron.d/cronmanager-prune"
+    log "Internal cron entries written to /etc/cron.d/cronmanager-limits and /etc/cron.d/cronmanager-prune."
+
+    # -------------------------------------------------------------------------
     # MariaDB init script (generated from credentials)
     # -------------------------------------------------------------------------
 

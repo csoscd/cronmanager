@@ -6,9 +6,12 @@ declare(strict_types=1);
 /**
  * Cronmanager – Execution Log Pruner
  *
- * Runs nightly via the system crontab (installed by simple_debian_setup.sh):
+ * Runs nightly at 02:00 via an internal cron entry:
  *
- *   0 2 * * *  root  /usr/bin/php /opt/phpscripts/cronmanager/agent/bin/prune-logs.php
+ * - Docker mode:   /etc/cron.d/cronmanager-prune  (written by entrypoint.sh)
+ * - Host mode:     /etc/cron.d/cronmanager-prune  (written by deploy.sh)
+ *
+ *   0 2 * * *  root  /usr/bin/php /opt/cronmanager/agent/bin/prune-logs.php
  *
  * Responsibility:
  *   1. Delete finished execution_log rows that exceed their job's configured

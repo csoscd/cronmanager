@@ -44,10 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- **Automatischer Prune-Cronjob fehlte**: `entrypoint.sh` installierte keinen Cron-Eintrag für
-  `prune-logs.php`. Das Skript lief daher nie automatisch; die Tabellen wurden nur auf manuelle
-  Anfrage über den UI-Button bereinigt. Der Eintrag `0 2 * * * root php prune-logs.php` wird
-  nun beim Container-Start in `/etc/cron.d/cronmanager-prune` geschrieben.
+- **Automatischer Prune-Cronjob fehlte (Docker + Host-Modus)**: `entrypoint.sh` und `deploy.sh`
+  installierten keinen Cron-Eintrag für `prune-logs.php`, weshalb die nächtliche Log-Bereinigung
+  nie automatisch lief. Ebenso fehlte in `deploy.sh` der Eintrag für `check-limits.php`
+  (Ausführungslimit-Prüfung, Silence-Detection). Beide Einträge werden nun in
+  `/etc/cron.d/cronmanager-limits` (jede Minute) und `/etc/cron.d/cronmanager-prune` (02:00 Uhr)
+  geschrieben — `entrypoint.sh` beim Container-Start, `deploy.sh` beim Host-Agent-Deployment.
 
 - **Prune-Timeout**: Prune-Anfragen (`/maintenance/logs/prune`, `/maintenance/perflog/prune`)
   schlugen mit HTTP 499 fehl, weil der Standard-Guzzle-Timeout von 10 Sekunden für ein

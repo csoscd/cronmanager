@@ -491,6 +491,20 @@ $selEnc  = static fn(string $val, string $current): string
                         </p>
                     </div>
                 </label>
+
+                <!-- Log retention days -->
+                <div class="pt-1">
+                    <label class="block text-sm font-medium mb-1" style="color:var(--cm-text)">
+                        <?= htmlspecialchars($t('settings_perf_log_retention_days'), ENT_QUOTES, 'UTF-8') ?>
+                    </label>
+                    <input type="number" name="perf_log_retention_days" min="1" max="3650"
+                           value="<?= htmlspecialchars((string) ($perf['log_retention_days'] ?? 30), ENT_QUOTES, 'UTF-8') ?>"
+                           class="w-32 px-3 py-1.5 rounded-lg text-sm border"
+                           style="background:var(--cm-input-bg);color:var(--cm-text);border-color:var(--cm-border)">
+                    <p class="text-xs mt-1" style="color:var(--cm-text-muted)">
+                        <?= htmlspecialchars($t('settings_perf_log_retention_help'), ENT_QUOTES, 'UTF-8') ?>
+                    </p>
+                </div>
             </div>
         </section>
 

@@ -231,8 +231,9 @@ try {
         $apiRouter->addPublicRoute('DELETE', '/api/v1/maintenance/windows/{id}',     [$maintenanceApi, 'destroy']);
         // Maintenance operations (must come before any {id}-style routes)
         $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/logs/purge',       [$maintenanceApi, 'purgeLogs']);
-        $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/history/cleanup',  [$maintenanceApi, 'historyCleanup']);
-        $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/once/cleanup',     [$maintenanceApi, 'onceCleanup']);
+        $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/perflog/prune',   [$maintenanceApi, 'purgePerflogs']);
+        $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/history/cleanup', [$maintenanceApi, 'historyCleanup']);
+        $apiRouter->addPublicRoute('POST',   '/api/v1/maintenance/once/cleanup',    [$maintenanceApi, 'onceCleanup']);
 
         // Settings – {section} must come after /settings/resync
         $apiRouter->addPublicRoute('GET',    '/api/v1/settings',               [$settingsApi, 'index']);
@@ -405,6 +406,7 @@ try {
     $router->addProtectedRoute('POST', '/settings/history/cleanup',                  [$maintenanceCtrl, 'cleanHistory'],   'admin');
     $router->addProtectedRoute('POST', '/settings/once/cleanup',                     [$maintenanceCtrl, 'onceCleanup'],    'admin');
     $router->addProtectedRoute('POST', '/settings/logs/prune',                       [$maintenanceCtrl, 'pruneLogs'],      'admin');
+    $router->addProtectedRoute('POST', '/settings/perflog/prune',                    [$maintenanceCtrl, 'prunePerflogs'],  'admin');
     $router->addProtectedRoute('POST', '/settings/notification/test',                [$maintenanceCtrl, 'testNotification'],'admin');
 
     // Agent switcher – available to all authenticated users

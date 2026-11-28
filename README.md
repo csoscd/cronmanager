@@ -179,8 +179,8 @@ All persistent data lives in **Docker-managed named volumes** (`db-data`, `agent
 |---|---|---|
 | `latest` | Every release (code or rebuild) | Production — always the newest stable image |
 | `7`, `7.1` | Same as `latest` (updated on every release) | Pinning to a major or minor line |
-| `7.4.1` | Code release tag `v7.4.1` | Pinning to an exact code version |
-| `7.4.1-r1` | Rebuild release (same code, updated base image) | Pinning to a specific rebuild |
+| `7.5.0` | Code release tag `v7.5.0` | Pinning to an exact code version |
+| `7.5.0-r1` | Rebuild release (same code, updated base image) | Pinning to a specific rebuild |
 | `dev` | Latest development branch push | Testing unreleased features |
 
 Rebuild releases (`vX.Y.Z-rN`) are created automatically when upstream base images are
@@ -193,8 +193,8 @@ layers are updated.
 
 To use a specific version, replace `:latest` in `docker-compose-full.yml`:
 ```yaml
-image: cs1711/cronmanager-agent:7.4.1
-image: cs1711/cronmanager-web:7.4.1
+image: cs1711/cronmanager-agent:7.5.0
+image: cs1711/cronmanager-web:7.5.0
 ```
 
 ### Updating to a new release
@@ -516,6 +516,7 @@ Two independently configurable options under **Settings → Agent Settings**:
 |---|---|
 | **Persist performance data** | Writes request duration, aggregated DB query time, and query count to the `performance_log` table after every agent request. Useful for identifying slow endpoints over time. |
 | **Show performance info in frontend** | Enriches every agent JSON response with a `_perf` field containing `request_ms`, `db_ms`, and `db_queries`. The web UI footer displays these values for the most recent agent call. Works independently of the persist option. |
+| **Performance-Log retention (days)** | Number of days to retain rows in `performance_log` (default: 30). Older rows are deleted by the nightly `prune-logs.php` CLI script and can also be triggered via the Maintenance page or `POST /api/v1/maintenance/perflog/prune`. |
 
 ### Agents
 

@@ -14,6 +14,7 @@ declare(strict_types=1);
  *   PUT    /api/v1/maintenance/windows/{id}     maintenance:write
  *   DELETE /api/v1/maintenance/windows/{id}     maintenance:write
  *   POST   /api/v1/maintenance/logs/purge       maintenance:write
+ *   POST   /api/v1/maintenance/perflog/prune    maintenance:write
  *   POST   /api/v1/maintenance/history/cleanup  maintenance:write
  *   POST   /api/v1/maintenance/once/cleanup     maintenance:write
  *
@@ -245,6 +246,39 @@ final class MaintenanceApiController extends BaseApiController
         }
 
         $response = $this->agentPost($agent, '/maintenance/logs/prune');
+        if ($response === null) {
+            return;
+        }
+
+        $this->jsonOk(array_merge(['agent_id' => $this->resolvedAgentId], $response));
+    }
+
+    /**
+     * POST /api/v1/maintenance/perflog/prune
+     *
+     * Triggers immediate deletion of performance_log rows that exceed the
+     * configured retention period (agent_settings.performance_monitor.log_retention_days,
+     * default 30 days).  Runs regardless of whether persist_data is currently
+     * enabled.
+     *
+     * @param array<string, string> $params Path parameters (unused).
+     *
+     * @return void
+     */
+    public function purgePerflogs(array $params): void
+    {
+        $apiKey = (new ApiKeyMiddleware($this->pdo, $this->logger))->authenticate(ScopeHelper::SCOPE_MAINTENANCE_WRITE);
+
+        if ($apiKey === null) {
+            return;
+        }
+
+        $agent = $this->agentClient($apiKey);
+        if ($agent === null) {
+            return;
+        }
+
+        $response = $this->agentPost($agent, '/maintenance/perflog/prune');
         if ($response === null) {
             return;
         }

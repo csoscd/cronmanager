@@ -564,6 +564,15 @@ printf '* * * * * root /usr/bin/php %s >> /dev/null 2>&1\n' "${LIMITS_CHECKER}" 
 chmod 0644 "${LIMITS_CRON_FILE}"
 log_info "Cron entry written to ${LIMITS_CRON_FILE}."
 
+PRUNE_CRON_FILE="/etc/cron.d/cronmanager-prune"
+PRUNE_SCRIPT="${AGENT_DIR}/bin/prune-logs.php"
+
+log_info "Installing log pruner cron entry..."
+printf '0 2 * * * root /usr/bin/php %s >> /dev/null 2>&1\n' "${PRUNE_SCRIPT}" \
+    > "${PRUNE_CRON_FILE}"
+chmod 0644 "${PRUNE_CRON_FILE}"
+log_info "Cron entry written to ${PRUNE_CRON_FILE}."
+
 log_info "Starting cron daemon..."
 cron -f &
 CRON_PID=$!

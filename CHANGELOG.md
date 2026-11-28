@@ -44,6 +44,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Automatischer Prune-Cronjob fehlte**: `entrypoint.sh` installierte keinen Cron-Eintrag für
+  `prune-logs.php`. Das Skript lief daher nie automatisch; die Tabellen wurden nur auf manuelle
+  Anfrage über den UI-Button bereinigt. Der Eintrag `0 2 * * * root php prune-logs.php` wird
+  nun beim Container-Start in `/etc/cron.d/cronmanager-prune` geschrieben.
+
 - **Prune-Timeout**: Prune-Anfragen (`/maintenance/logs/prune`, `/maintenance/perflog/prune`)
   schlugen mit HTTP 499 fehl, weil der Standard-Guzzle-Timeout von 10 Sekunden für ein
   `DELETE` über mehrere Millionen Zeilen + optionales `OPTIMIZE TABLE` zu kurz ist.

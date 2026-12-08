@@ -301,12 +301,24 @@ The application uses the following third-party libraries (via shared `/opt/phpli
 | `hassankhan/config` | `^2.1` | Configuration loading |
 | `monolog/monolog` | `^3.6` | Logging |
 | `guzzlehttp/guzzle` | `^7.8` | HTTP client (HostAgentClient) |
-| `phpmailer/phpmailer` | `^6.8` | Email notifications |
+| `phpmailer/phpmailer` | `^7.4` | Email notifications (≥ 7.4.0 required since v7.5.1: all older versions are affected by the advisories of 2026-12-04) |
+| `dragonmantank/cron-expression` | `^3.3` | Cron expression parsing (silence detection, maintenance windows) |
+| `lorisleiva/cron-translator` | `^0.4` | Human-readable cron schedules |
 
 **Automated control**: `composer audit --no-dev` is executed on every push and pull
 request via the `dependency-audit` job in `.github/workflows/security.yml`. The job
 fails (blocking CI) if any production dependency has a known CVE or PHP Security
 Advisory. Dev-only dependencies (PHPUnit, Mockery, etc.) are excluded.
+
+The audit only runs when code is pushed. Advisories published between two pushes are
+therefore detected with the next push, not immediately (the PHPMailer advisories of
+2026-12-04 were detected this way in v7.5.1). Since Composer 2.9, `composer update` also
+refuses to resolve versions affected by advisories, while `composer install` from an existing
+`composer.lock` still installs them.
+
+**Regression guard**: `tests/Integration/Infrastructure/DependencySecurityTest.php` asserts
+that `composer.json` and `composer.lock` never fall back below the minimum secure PHPMailer
+version (7.4.0).
 
 **Recommendations**:
 1. Pin minor versions in `composer.json` and update deliberately with testing.

@@ -6,6 +6,53 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [7.5.1] – 2026-12-08
+
+### Security
+
+- **PHPMailer 6.12.0 → 7.5.0** – on 2026-12-04 eight security advisories were published
+  for all PHPMailer versions below 7.4.0; no fixed 6.x release exists. Affected areas:
+  data remaining in the input buffer after STARTTLS being read as if it were encrypted,
+  header injection via `Priority`, MIME-type and DKIM properties, address injection in
+  SMTPUTF8 mode with non-SMTP mailers, unescaped backslashes in attachment filenames,
+  malformed punycode addresses with a mismatched `CharSet`, and a ReDoS in `html2text()`.
+  Composer refuses to resolve the old `^6.8` constraint since then, so any `composer update`
+  failed; `composer install` from the existing lock file still installed the vulnerable
+  version.
+  - `composer.json`: constraint raised from `^6.8` to `^7.4` (minimum version containing
+    all fixes).
+  - `composer.lock`: only `phpmailer/phpmailer` was updated; all other packages are unchanged.
+  - No code changes required: 7.0.0 is functionally identical to 6.11.1, the only breaking
+    change (static `lang()`/`setLanguage()`) affects subclasses only, and the project neither
+    subclasses PHPMailer nor calls these methods.
+
+### Added
+
+- **`DependencySecurityTest`** (4 tests, `tests/Integration/Infrastructure/`): asserts that the
+  PHPMailer constraint and the locked version are ≥ 7.4.0, that `composer.lock` matches the
+  constraint's major version, and that no code subclasses PHPMailer or calls
+  `setLanguage()`/`lang()` on an instance (incompatible with 7.x).
+
+### Documentation
+
+- `SECURITY.md`: library table updated (`phpmailer/phpmailer` `^7.4`; added the previously
+  missing `dragonmantank/cron-expression` and `lorisleiva/cron-translator`); note that the
+  `composer audit` CI job only detects new advisories on the next push.
+- `HOST-AGENT.md`: update section explains that `deploy.sh` never overwrites an existing
+  `/opt/phplib/composer.json`, with the command to raise PHPMailer on the host.
+- `TEST.md`: new test class documented.
+
+### Upgrade notes
+
+- **Docker mode**: no action required – the images install PHPMailer 7.5.0 from `composer.lock`.
+- **Host mode** (shared `/opt/phplib`): run
+  `cd /opt/phplib && sudo composer require --update-no-dev phpmailer/phpmailer:^7.4`
+  on the host, then restart the host agent.
+
+Branch: `fix/v7.5.1-phpmailer-security`
+
+---
+
 ## [7.5.0] – 2026-11-28
 
 ### Added

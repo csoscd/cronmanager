@@ -1354,6 +1354,7 @@ to 60 seconds of delay before the daemon picks up the entry.
 
 | Version | Change |
 |---|---|
+| 7.5.1 | No API changes. Security: PHPMailer updated from 6.12.0 to 7.5.0 (fixes eight advisories published 2026-12-04, incl. STARTTLS buffer injection and several header-injection issues). |
 | 7.5.0 | Added `POST /api/v1/maintenance/perflog/prune` (§11, `maintenance:write`): deletes `performance_log` entries older than the configured retention period and optionally runs `OPTIMIZE TABLE`. Response includes `deleted`, `optimized`, `retention_days`. `POST /api/v1/maintenance/logs/purge` response gains `optimized_execution_log` (bool). |
 | 7.4.1 | No API changes. Bug fix: `agent-healthcheck.sh` TLS default mismatch (container reported `Unhealthy` on deployments without explicit `AGENT_TLS_ENABLED`). |
 | 7.4.0 | `GET /api/v1/agents` now includes `web_pool_url` (string\|null) per agent: the web-pool URL (`AGENT_WEB_PORT`) configured for that agent, or `null` when no separate web pool is configured. No breaking changes; all existing fields are unchanged. |

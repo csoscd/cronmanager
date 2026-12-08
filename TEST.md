@@ -141,6 +141,9 @@ tests/
 │   │   ├── LastExecutionRefsTest.php
 │   │   ├── PerformanceMonitorIntegrationTest.php
 │   │   └── WebIdentityEndpointTest.php
+│   ├── Infrastructure/
+│   │   ├── DependencySecurityTest.php     # Minimum secure versions of 3rd-party libs (PHPMailer ≥ 7.4.0)
+│   │   └── DualPoolConfigTest.php         # entrypoint.sh / start-agent.sh dual-pool structure
 │   ├── Repository/
 │   │   ├── ApiKeyRepositoryTest.php       # API key DB lifecycle (create, lookup, delete, touch)
 │   │   └── MaintenanceWindowRepositoryTest.php
@@ -493,6 +496,20 @@ New in v7.3.0, extended in v7.4.0/v7.4.1 — structural and functional tests for
 | AgentsApiController – v7.4.0 (1) | `GET /api/v1/agents` exposes `web_pool_url` |
 | README.md documentation – v7.3.0 (2) | `AGENT_WEB_PORT` and `PHP_CLI_WEB_SERVER_WORKERS` are documented in the env-var reference table |
 | Health-check script – v7.4.0/v7.4.1 (4) | `agent-healthcheck.sh` exists and is referenced in Dockerfile `HEALTHCHECK`; checks exec pool in TLS mode with `--insecure`; checks web pool only when `AGENT_WEB_PORT` is set; `AGENT_TLS_ENABLED` defaults to `true` (matches entrypoint.sh) |
+
+---
+
+#### `Integration/Infrastructure/DependencySecurityTest` (4 tests)
+
+New in v7.5.1 — guards against regressions to third-party library versions affected by
+published security advisories. Reads `composer.json` and `composer.lock` directly; needs
+neither the test database nor network access.
+
+| Group | Tests |
+|---|---|
+| PHPMailer constraint (1) | `composer.json` requires `phpmailer/phpmailer` with a caret constraint whose lower bound is ≥ 7.4.0 (all versions below are affected by the advisories of 2026-12-04) |
+| PHPMailer lock (2) | `composer.lock` pins a version ≥ 7.4.0; locked major version matches the constraint (detects a forgotten `composer update`) |
+| PHPMailer 7.x compatibility (1) | No class in `agent/` or `web/` extends `PHPMailer` or calls `setLanguage()`/`lang()` on an instance (static since 7.0) |
 
 ---
 

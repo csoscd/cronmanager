@@ -431,6 +431,15 @@ Restart the host agent to load code changes:
 sudo systemctl restart cronmanager-agent
 ```
 
+Update the shared PHP libraries when indicated in the release notes. `deploy.sh` never
+overwrites an existing `/opt/phplib/composer.json`, so raised version constraints must be
+applied on the host manually. Example for v7.5.1 (PHPMailer security update):
+
+```bash
+cd /opt/phplib
+sudo composer require --update-no-dev phpmailer/phpmailer:^7.4
+```
+
 Apply database migrations when indicated in the release notes:
 
 ```bash
